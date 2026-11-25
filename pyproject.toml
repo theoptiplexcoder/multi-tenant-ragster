@@ -5,10 +5,13 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "httpx==0.28.1",
     "fastapi[standard]>=0.162.2",
     "numpy>=2.5.4",
     "openai>=3.46.0",
+    "pinecone>=10.3.0",
     "pydantic>=2.14.3",
     "pydantic-settings>=2.16.2",
+    "pyjwt>=2.15.1",
     "pytest>=9.2.0",
 ]

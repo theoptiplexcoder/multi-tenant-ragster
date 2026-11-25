@@ -1,6 +1,6 @@
 import logging
 from typing import List, Sequence
-from openai import AsyncAzureOpenAI, APIError
+from openai import AsyncOpenAI, APIError, APITimeoutError, NotFoundError, RateLimitError
 
 from src.config import settings
 from src.errors import EmbeddingServiceError
@@ -12,10 +12,9 @@ logger = logging.getLogger(__name__)
 class AzureEmbeddingService:
     def __init__(self):
         self.deployment_name = settings.AZURE_OPENAI_EMBEDDING_DEPLOYMENT
-        self.client = AsyncAzureOpenAI(
+        self.client = AsyncOpenAI(
             api_key=settings.AZURE_OPENAI_API_KEY,
-            azure_endpoint=settings.AZURE_OPENAI_ENDPOINT,
-            api_version=settings.AZURE_OPENAI_API_VERSION,
+            base_url=settings.AZURE_OPENAI_ENDPOINT,
         )
 
     def _sanitize_text(self, text: str) -> str:
@@ -67,9 +66,28 @@ class AzureEmbeddingService:
                 usage=usage,
             )
 
+        except NotFoundError as e:
+            logger.exception("Azure OpenAI embedding endpoint or deployment was not found")
+            raise EmbeddingServiceError(
+                detail="Azure OpenAI embedding resource was not found. Check the configured endpoint, deployment name, and API version.",
+            ) from e
+        except APITimeoutError as e:
+            logger.exception("Azure OpenAI embedding request timed out")
+            raise EmbeddingServiceError(
+                detail="Azure OpenAI embedding request timed out.", status_code=504,
+            ) from e
+        except RateLimitError as e:
+            logger.exception("Azure OpenAI embedding rate limit exceeded")
+            raise EmbeddingServiceError(
+                detail="Embedding provider rate limit exceeded. Try again later.", status_code=503,
+            ) from e
         except APIError as e:
-            logger.error(f"Azure OpenAI API error occurred: {e}", exc_info=True)
-            raise EmbeddingServiceError()
+            logger.exception("Azure OpenAI embedding API request failed")
+            raise EmbeddingServiceError(
+                detail="Azure OpenAI embedding request failed. Check the server logs for details.",
+            ) from e
         except Exception as e:
-            logger.error(f"Unexpected error in embedding generation: {e}", exc_info=True)
-            raise EmbeddingServiceError()
+            logger.exception("Unexpected error in embedding generation")
+            raise EmbeddingServiceError(
+                detail="An unexpected error occurred while generating embeddings.", status_code=500,
+            ) from e

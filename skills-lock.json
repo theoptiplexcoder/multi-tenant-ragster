@@ -1,0 +1,82 @@
+{
+  "version": 2,
+  "skills": {
+    "pinecone-assistant": {
+      "source": "pinecone-io/skills",
+      "commit": "34f25f3eb4fd0fe1e2da6c6c4cfe84bb0c6a7273",
+      "sourceType": "github",
+      "skillPath": "skills/pinecone-assistant/SKILL.md",
+      "computedHash": "911345f4be887053a84f988192d9923e4b2f85c9da74c9f5985e08acc5071062"
+    },
+    "pinecone-cli": {
+      "source": "pinecone-io/skills",
+      "commit": "34f25f3eb4fd0fe1e2da6c6c4cfe84bb0c6a7273",
+      "sourceType": "github",
+      "skillPath": "skills/pinecone-cli/SKILL.md",
+      "computedHash": "88a4a4ac2b065f2af63e6d43a052a4e40227f548f35f4f86b00ecb605e125ce6"
+    },
+    "pinecone-docs": {
+      "source": "pinecone-io/skills",
+      "commit": "34f25f3eb4fd0fe1e2da6c6c4cfe84bb0c6a7273",
+      "sourceType": "github",
+      "skillPath": "skills/pinecone-docs/SKILL.md",
+      "computedHash": "47ea976e974a85e42828f2d18ecf0d41362f8d37357bf1476c2f9e15fa9fe8f6"
+    },
+    "pinecone-full-text-search": {
+      "source": "pinecone-io/skills",
+      "commit": "34f25f3eb4fd0fe1e2da6c6c4cfe84bb0c6a7273",
+      "sourceType": "github",
+      "skillPath": "skills/pinecone-full-text-search/SKILL.md",
+      "computedHash": "a34199aa21d5954b4c1ea563e3b2a327c3292917f40a0cf736f6a4824aa4bcb9"
+    },
+    "pinecone-help": {
+      "source": "pinecone-io/skills",
+      "commit": "34f25f3eb4fd0fe1e2da6c6c4cfe84bb0c6a7273",
+      "sourceType": "github",
+      "skillPath": "skills/pinecone-help/SKILL.md",
+      "computedHash": "2c82ffc5bcb1c797a9cd872b5fc7ce6c6088128a2407922bfc9b784cf85658da"
+    },
+    "pinecone-mcp": {
+      "source": "pinecone-io/skills",
+      "commit": "34f25f3eb4fd0fe1e2da6c6c4cfe84bb0c6a7273",
+      "sourceType": "github",
+      "skillPath": "skills/pinecone-mcp/SKILL.md",
+      "computedHash": "0a164f09fcd547e2058a479aedd71d2ced2a8257157aca49ddf4dd6f37115996"
+    },
+    "pinecone-n8n": {
+      "source": "pinecone-io/skills",
+      "commit": "34f25f3eb4fd0fe1e2da6c6c4cfe84bb0c6a7273",
+      "sourceType": "github",
+      "skillPath": "skills/pinecone-n8n/SKILL.md",
+      "computedHash": "8da275de54a4a2fb74fdfc1b876663a256671d7b90bb51ea7c202d95bda6daec"
+    },
+    "pinecone-query": {
+      "source": "pinecone-io/skills",
+      "commit": "34f25f3eb4fd0fe1e2da6c6c4cfe84bb0c6a7273",
+      "sourceType": "github",
+      "skillPath": "skills/pinecone-query/SKILL.md",
+      "computedHash": "0e508017275ce1ceb17a542207055de57e3941b8901b466501fd18f012749b37"
+    },
+    "pinecone-quickstart": {
+      "source": "pinecone-io/skills",
+      "commit": "34f25f3eb4fd0fe1e2da6c6c4cfe84bb0c6a7273",
+      "sourceType": "github",
+      "skillPath": "skills/pinecone-quickstart/SKILL.md",
+      "computedHash": "4a589d020c455d44a0305761259ca13db29d5d0425a83d39cc7d69f5ba2a3c83"
+    },
+    "supabase": {
+      "source": "supabase/agent-skills",
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "sourceType": "github",
+      "skillPath": "skills/supabase/SKILL.md",
+      "computedHash": "2fbff32fd63b7d31585cacf0ed43e5bf8d05dd20d6c0c751d256cb967a00eec1"
+    },
+    "supabase-postgres-best-practices": {
+      "source": "supabase/agent-skills",
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "sourceType": "github",
+      "skillPath": "skills/supabase-postgres-best-practices/SKILL.md",
+      "computedHash": "3eb972c2d7c818e544e35cc33ea8d7147d4d78ae08142ef40037b0fbac7a2505"
+    }
+  }
+}
