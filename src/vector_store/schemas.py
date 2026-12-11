@@ -1,4 +1,4 @@
-"""Request and response models for tenant-scoped vector operations."""
+"""Request and response models for department-scoped enterprise operations."""
 
 from typing import Annotated
 
@@ -16,6 +16,7 @@ class Chunk(BaseModel):
 class IndexRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chunks: list[Chunk] = Field(min_length=1, max_length=200)
+    department_id: str = Field(min_length=1, max_length=64)
 
 
 class IndexResponse(BaseModel):
@@ -25,7 +26,8 @@ class IndexResponse(BaseModel):
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=1, max_length=8192)
-    k: Annotated[int, Field(ge=1, le=100)] = 4
+    department_id: str = Field(min_length=1, max_length=64)
+    k: Annotated[int, Field(ge=1, le=40)] = 4
 
 
 class SearchMatch(BaseModel):

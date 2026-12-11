@@ -19,6 +19,17 @@ env/
 .env.*
 !.env.example
 
+# Local cloud credentials and private keys
+.aws/
+**/credentials.json
+**/service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
 # Testing & coverage
 .pytest_cache/
 .coverage

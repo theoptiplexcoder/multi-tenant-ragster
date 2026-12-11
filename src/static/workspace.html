@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workspace · Ragster</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#172b36;font:15px/1.55 system-ui,sans-serif}header{background:#153c3a;color:white;padding:20px max(20px,calc((100% - 960px)/2));display:flex;justify-content:space-between;align-items:center}header h1{font-size:20px;margin:0}header a{color:#d7ece6}main{width:min(960px,calc(100% - 32px));margin:30px auto}section{background:white;border:1px solid #d9e2e5;border-radius:12px;padding:22px;margin:16px 0}h2{font-size:17px;margin:0 0 12px}a.card{display:block;padding:15px;margin:10px 0;border:1px solid #d9e2e5;border-radius:8px;color:#176b59;text-decoration:none}a.card:hover{background:#f5faf8}small,.muted{color:#627581}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}input{font:inherit;padding:10px;border:1px solid #bac9cc;border-radius:7px;flex:1;min-width:180px}button{font:inherit;font-weight:650;padding:10px 15px;border:0;border-radius:7px;background:#176b59;color:white;cursor:pointer}pre{white-space:pre-wrap;background:#f5f8f7;padding:14px;border-radius:8px}#status{color:#627581}.hidden{display:none!important}
+  </style>
+</head><body>
+<header><h1>Ragster Workspace</h1><nav><a id="admin-link" class="hidden" href="/admin">Admin</a> &nbsp; <a href="#" id="logout">Sign out</a></nav></header>
+<main><div id="status">Loading your workspace…</div><section id="department-list" class="hidden"><h2>Your departments</h2><p class="muted">Open a department to use its private document namespace.</p><div id="departments"></div></section>
+<section id="department-view" class="hidden"><p><a href="/app">← All departments</a></p><h2 id="department-title">Department</h2><p class="muted">Document count: <strong id="count">…</strong></p><form id="search-form" class="row"><input id="query" required maxlength="8192" placeholder="Search this department's documents"><button>Search</button></form><div id="results"></div></section></main>
+<script>
+(() => {
+  const $=id=>document.getElementById(id), path=location.pathname;
+  const departmentId=path.match(/^\/app\/departments\/([^/]+)$/)?.[1];
+  async function api(url,options={}){
+    const response=await fetch(url,{...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
+    if(response.status===401){location.assign(`/login?next=${encodeURIComponent(path)}`);throw new Error('Please sign in again.');}
+    const data=response.status===204?null:await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.detail||`Request failed (${response.status})`);return data;
+  }
+  async function start(){
+    try{
+      const profile=await api('/api/v1/auth/me');
+      if(profile.role==='admin')$('admin-link').classList.remove('hidden');
+      const departments=await api('/api/v1/enterprise/departments');
+      if(path==='/app'){
+        $('department-list').classList.remove('hidden'); $('status').textContent='';
+        if(!departments.length){$('departments').textContent='No departments are assigned to your account yet.';return;}
+        for(const department of departments){const link=document.createElement('a');link.className='card';link.href=`/app/departments/${encodeURIComponent(department.id)}`;link.textContent=department.name;const detail=document.createElement('small');detail.textContent=` · ${department.slug}`;link.append(detail);$('departments').append(link);}
+      }else if(departmentId){
+        const department=departments.find(d=>d.id===decodeURIComponent(departmentId));
+        if(!department){$('status').textContent='Department not found or access denied.';return;}
+        $('status').textContent='';$('department-view').classList.remove('hidden');$('department-title').textContent=department.name;
+        const counts=await api(`/api/v1/vector-store/count?department_id=${encodeURIComponent(department.id)}`);$('count').textContent=counts.count;
+        $('search-form').onsubmit=async event=>{event.preventDefault();$('results').textContent='Searching…';try{const data=await api('/api/v1/vector-store/search',{method:'POST',body:JSON.stringify({query:$('query').value,department_id:department.id,k:10})});$('results').replaceChildren();if(!data.matches.length){$('results').textContent='No matching documents.';return;}for(const match of data.matches){const result=document.createElement('section');const score=document.createElement('small');score.textContent=`Score ${match.score.toFixed(3)}`;const content=document.createElement('pre');content.textContent=match.chunk.page_content;result.append(score,content);$('results').append(result);}}catch(error){$('results').textContent=error.message;}};
+      }
+    }catch(error){$('status').textContent=error.message;}
+  }
+  $('logout').onclick=async event=>{event.preventDefault();await fetch('/api/v1/auth/logout',{method:'POST'});location.assign('/login');};
+  start();
+})();
+</script></body></html>

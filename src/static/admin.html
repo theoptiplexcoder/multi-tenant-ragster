@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enterprise Admin · Ragster</title>
+  <style>
+    :root { color-scheme: light; --ink:#172b36; --muted:#627581; --line:#d9e2e5; --paper:#f4f7f6; --green:#176b59; --red:#a53333; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 system-ui,sans-serif; }
+    header { padding:22px max(24px,calc((100% - 980px)/2)); background:#153c3a; color:white; }
+    header h1 { margin:0; font-size:20px; letter-spacing:.01em; }
+    header p { margin:4px 0 0; color:#c4d9d4; }
+    main { width:min(980px,calc(100% - 32px)); margin:28px auto 64px; }
+    section { background:white; border:1px solid var(--line); border-radius:12px; padding:22px; margin:16px 0; box-shadow:0 3px 14px #153c3a0b; }
+    h2 { margin:0 0 14px; font-size:17px; }
+    label { display:block; font-weight:600; margin:10px 0 5px; }
+    input,button { font:inherit; }
+    input[type=email],input[type=password],input[type=text] { width:100%; max-width:440px; padding:10px 12px; border:1px solid #bac9cc; border-radius:7px; }
+    button { border:0; border-radius:7px; background:var(--green); color:white; font-weight:650; padding:10px 15px; cursor:pointer; }
+    button.secondary { color:var(--ink); background:#e8efed; }
+    button:disabled { opacity:.55; cursor:wait; }
+    .row { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+    .row > div { flex:1 1 220px; }
+    .hidden { display:none !important; }
+    .muted { color:var(--muted); }
+    #status { position:sticky; top:0; padding:10px 16px; background:#fff6d9; border:1px solid #eadb9c; border-radius:8px; margin-bottom:14px; }
+    #status.error { color:var(--red); background:#fff0f0; border-color:#eccaca; }
+    .department-list { display:flex; flex-wrap:wrap; gap:8px 16px; margin:8px 0 14px; }
+    .department-list label { display:flex; align-items:center; gap:7px; font-weight:450; margin:0; }
+    .department-chip { display:inline-block; padding:3px 8px; margin:2px; border-radius:99px; background:#e8efed; font-size:12px; }
+    .member { display:grid; grid-template-columns:minmax(170px,1fr) minmax(250px,2fr) auto; gap:16px; align-items:center; padding:15px 0; border-top:1px solid var(--line); }
+    .member-id { font:12px ui-monospace,monospace; overflow-wrap:anywhere; }
+    .empty { padding:16px 0; color:var(--muted); }
+    @media(max-width:640px) { .member { grid-template-columns:1fr; gap:8px; } section { padding:17px; } }
+  </style>
+</head>
+<body>
+  <header><h1>Ragster · Enterprise Admin</h1><p>Manage departments and member access</p></header>
+  <main>
+    <div id="status" role="status">Loading your enterprise…</div>
+    <div id="workspace">
+      <section>
+        <h2>Departments</h2>
+        <div id="departments" class="department-list"></div>
+        <form id="department-form" class="row">
+          <div><label for="department-name">Department name</label><input id="department-name" type="text" maxlength="100" required placeholder="Finance"></div>
+          <div><label for="department-slug">Namespace key</label><input id="department-slug" type="text" pattern="[a-z0-9][a-z0-9-]{0,62}" required placeholder="finance"></div>
+          <div style="flex:0 0 auto"><button>Create department</button></div>
+        </form>
+      </section>
+      <section>
+        <h2>Invite a member</h2>
+        <p class="muted">Supabase sends the invitation email. Select the departments this person can use.</p>
+        <form id="invite-form">
+          <label for="invite-email">Work email</label><input id="invite-email" type="email" required>
+          <div id="invite-departments" class="department-list"></div>
+          <button id="invite-button">Send invitation</button>
+        </form>
+      </section>
+      <section>
+        <h2>Member department access</h2>
+        <div id="members"><div class="empty">Loading members…</div></div>
+      </section>
+      <p><button id="sign-out" class="secondary">Sign out</button></p>
+    </div>
+  </main>
+<script>
+(() => {
+  let departments = [];
+  const $ = (id) => document.getElementById(id);
+  const status = (message, error = false) => {
+    $('status').textContent = message;
+    $('status').classList.toggle('error', error);
+  };
+  async function api(path, options = {}) {
+    const response = await fetch(`/api/v1/enterprise${path}`, {
+      ...options,
+      headers: { ...(options.body ? {'Content-Type':'application/json'} : {}),
+        ...(options.headers || {}) }
+    });
+    if (response.status === 401) { location.assign('/login?next=/admin'); throw new Error('Please sign in again.'); }
+    const data = response.status === 204 ? null : await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || `Request failed (${response.status})`);
+    return data;
+  }
+  function boxes(container, selected = []) {
+    $(container).replaceChildren();
+    for (const department of departments) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox'; input.value = department.id;
+      input.checked = selected.includes(department.id);
+      label.append(input, document.createTextNode(department.name));
+      $(container).append(label);
+    }
+  }
+  async function load() {
+    departments = await api('/departments');
+    $('departments').replaceChildren();
+    if (!departments.length) $('departments').innerHTML = '<span class="muted">No departments yet.</span>';
+    for (const department of departments) {
+      const chip = document.createElement('span'); chip.className = 'department-chip';
+      chip.textContent = `${department.name} · ${department.slug}`; $('departments').append(chip);
+    }
+    boxes('invite-departments');
+    const members = await api('/members');
+    $('members').replaceChildren();
+    if (!members.length) $('members').innerHTML = '<div class="empty">No members yet.</div>';
+    for (const member of members) {
+      const row = document.createElement('div'); row.className = 'member';
+      const identity = document.createElement('div');
+      const title = document.createElement('strong'); title.textContent = `${member.email} · ${member.role}`;
+      identity.append(title);
+      const userId = document.createElement('div'); userId.className = 'member-id'; userId.textContent = member.user_id;
+      identity.append(userId);
+      const choices = document.createElement('div'); choices.className = 'department-list';
+      for (const department of departments) {
+        const label = document.createElement('label');
+        const input = document.createElement('input'); input.type = 'checkbox'; input.value = department.id;
+        input.checked = member.department_ids.includes(department.id);
+        if (member.role === 'admin') input.disabled = true;
+        label.append(input, document.createTextNode(department.name)); choices.append(label);
+      }
+      const save = document.createElement('button'); save.textContent = 'Save access';
+      save.disabled = member.role === 'admin';
+      save.onclick = async () => {
+        save.disabled = true;
+        try {
+          await api(`/members/${encodeURIComponent(member.user_id)}/departments`, {
+            method:'PUT', body:JSON.stringify({department_ids:[...choices.querySelectorAll('input:checked')].map(x=>x.value)})
+          }); status('Department access updated.');
+        } catch (error) { status(error.message, true); }
+        finally { save.disabled = false; }
+      };
+      row.append(identity, choices, save); $('members').append(row);
+    }
+  }
+  $('department-name').oninput = () => {
+    if (!$('department-slug').dataset.edited) $('department-slug').value = $('department-name').value.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,63);
+  };
+  $('department-slug').oninput = () => $('department-slug').dataset.edited = 'true';
+  $('department-form').onsubmit = async (event) => {
+    event.preventDefault(); status('Creating department…');
+    try {
+      await api('/departments', {method:'POST', body:JSON.stringify({name:$('department-name').value, slug:$('department-slug').value})});
+      $('department-name').value = ''; $('department-slug').value = ''; $('department-slug').dataset.edited = '';
+      await load(); status('Department created.');
+    } catch (error) { status(error.message, true); }
+  };
+  $('invite-form').onsubmit = async (event) => {
+    event.preventDefault(); $('invite-button').disabled = true; status('Sending invitation…');
+    try {
+      const department_ids = [...$('invite-departments').querySelectorAll('input:checked')].map(x=>x.value);
+      await api('/members', {method:'POST', body:JSON.stringify({email:$('invite-email').value, department_ids})});
+      $('invite-email').value = ''; await load(); status('Invitation sent and department access assigned.');
+    } catch (error) { status(error.message, true); }
+    finally { $('invite-button').disabled = false; }
+  };
+  $('sign-out').onclick = async () => { await fetch('/api/v1/auth/logout', {method:'POST'}); location.assign('/login'); };
+  load().then(() => status('Changes apply to your enterprise.')).catch(error => {
+    if (error.message.includes('401')) location.assign('/login?next=/admin');
+    else status(error.message, true);
+  });
+})();
+</script>
+</body>
+</html>

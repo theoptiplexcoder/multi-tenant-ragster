@@ -5,7 +5,12 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 class Principal(TypedDict):
     username: str
+    user_id: str
+    # tenant_id remains available for tenant-scoped application services.
     tenant_id: str
+    enterprise_id: str
+    role: str
+    department_ids: list[str]
 
 
 class TokenResponse(BaseModel):
@@ -19,6 +24,7 @@ class SignupRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: EmailStr
     password: str = Field(min_length=8, max_length=1024, repr=False)
+    enterprise_name: str = Field(min_length=2, max_length=160)
 
 
 class SignupResponse(BaseModel):

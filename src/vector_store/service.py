@@ -1,4 +1,4 @@
-"""One shared Pinecone document index; verified tenant UUIDs are namespaces.
+"""One shared Pinecone document index; verified enterprise/department keys are namespaces.
 
 The existing schema embeds ``chunk_text`` in Pinecone. Azure embeddings are
 only used by the standalone embeddings API, not this storage path.
@@ -27,9 +27,15 @@ class VectorStoreService:
 
     @staticmethod
     def _chunk_id(chunk: Chunk, tenant_id: str) -> str:
+        identity = [tenant_id, chunk.metadata.get("source", ""),
+                    chunk.metadata.get("page", ""), chunk.page_content]
+        if chunk.metadata.get("document_id"):
+            identity.insert(1, chunk.metadata["document_id"])
+            identity.insert(2, chunk.metadata.get("document_revision", 1))
+            identity.insert(3, chunk.metadata.get("evidence_id", ""))
+            identity.insert(4, chunk.metadata.get("unit_number", 0))
         payload = json.dumps(
-            [tenant_id, chunk.metadata.get("source", ""),
-             chunk.metadata.get("page", ""), chunk.page_content],
+            identity,
             ensure_ascii=False, separators=(",", ":"),
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
@@ -101,3 +107,14 @@ class VectorStoreService:
         stats = await run_in_threadpool(self.index.describe_index_stats)
         summary = stats.namespaces.get(namespace)
         return summary.vector_count if summary else 0
+
+    async def delete_ids(self, ids: list[str], tenant_id: str) -> None:
+        """Delete known document chunk IDs from a verified namespace."""
+        namespace = self._namespace(tenant_id)
+        if not ids:
+            return
+        for offset in range(0, len(ids), 1000):
+            await run_in_threadpool(
+                self.index.documents.delete,
+                namespace=namespace, ids=ids[offset:offset + 1000],
+            )
